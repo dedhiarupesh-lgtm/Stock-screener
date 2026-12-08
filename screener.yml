@@ -1,0 +1,51 @@
+name: Daily stock screener
+
+on:
+  schedule:
+    - cron: "30 11 * * 1-5"   # 11:30 UTC = 5:00 PM IST, Mon-Fri (NSE closes 3:30 PM IST)
+  workflow_dispatch:           # lets you run it manually from the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Restore data cache
+        uses: actions/cache@v4
+        with:
+          path: .screener_cache
+          key: screener-cache-${{ github.run_id }}
+          restore-keys: screener-cache-
+
+      - run: pip install -r requirements.txt
+
+      - name: Run screener
+        run: python stock_screener.py 2>&1 | tee output.txt
+
+      - name: Show results in run summary
+        if: always()
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat output.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: picks-${{ github.run_number }}
+          path: |
+            output.txt
+            static_1w_stock_picks.csv
+          if-no-files-found: warn
+          retention-days: 30

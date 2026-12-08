@@ -1,0 +1,6 @@
+.screener_cache/
+__pycache__/
+*.pyc
+static_1w_stock_picks.csv
+backtest_trades.csv
+output.txt
